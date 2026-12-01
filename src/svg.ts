@@ -128,7 +128,7 @@ function getLabelSVG(layout: LabelLayout): string {
         }
     }
 
-    svg += `<text x="${label.x}" y="${label.y}" text-anchor="middle" dominant-baseline="central" font-family="${label.fontFamily}" font-size="${label.fontSize}" font-weight="bold" fill="${label.textColor}">${escapedText}</text>`;
+    svg += `<text x="${label.x}" y="${label.y}" text-anchor="middle" dominant-baseline="central" font-family="${escapeXml(label.fontFamily)}" font-size="${label.fontSize}" font-weight="bold" fill="${label.textColor}">${escapedText}</text>`;
 
     return svg;
 }
