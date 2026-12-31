@@ -60,7 +60,7 @@ async function PDF({
 
     // Background
     const [bgR, bgG, bgB] = colorToRGB(bgColor);
-    writer.drawRectangle(0, 0, totalWidth, totalHeight, bgR, bgG, bgB);
+    writer.drawRectangle(0, 0, totalWidth, totalHeight, bgR, bgG, bgB, getOpacity(bgColor));
 
     // QR dots
     const [fgR, fgG, fgB] = colorToRGB(color);
@@ -119,6 +119,7 @@ function drawPDFLabel(
 
     if (label.bgColor) {
         const [r, g, b] = colorToRGB(label.bgColor);
+        const opacity = getOpacity(label.bgColor);
         const rectX = label.x - label.width / 2;
         const rectY = pdfLabelCenterY - label.height / 2;
 
@@ -126,10 +127,11 @@ function drawPDFLabel(
             const w = label.width;
             const h = label.height;
             const rad = Math.min(label.borderRadius, w / 2, h / 2);
-            const pillPath = `M ${rectX + rad} 0 h ${w - 2 * rad} a ${rad} ${rad} 0 0 1 ${rad} ${-rad} v ${-(h - 2 * rad)} a ${rad} ${rad} 0 0 1 ${-rad} ${-rad} h ${-(w - 2 * rad)} a ${rad} ${rad} 0 0 1 ${-rad} ${rad} v ${h - 2 * rad} a ${rad} ${rad} 0 0 1 ${rad} ${rad} z`;
-            writer.drawSvgPath(pillPath, 0, rectY + label.height, r, g, b, 1, false);
+            // Clockwise from the top left, in SVG coordinates: Y grows down from the top edge of the pill
+            const pillPath = `M ${rectX + rad} 0 h ${w - 2 * rad} a ${rad} ${rad} 0 0 1 ${rad} ${rad} v ${h - 2 * rad} a ${rad} ${rad} 0 0 1 ${-rad} ${rad} h ${-(w - 2 * rad)} a ${rad} ${rad} 0 0 1 ${-rad} ${-rad} v ${-(h - 2 * rad)} a ${rad} ${rad} 0 0 1 ${rad} ${-rad} z`;
+            writer.drawSvgPath(pillPath, 0, rectY + label.height, r, g, b, opacity, false);
         } else {
-            writer.drawRectangle(rectX, rectY, label.width, label.height, r, g, b);
+            writer.drawRectangle(rectX, rectY, label.width, label.height, r, g, b, opacity);
         }
     }
 

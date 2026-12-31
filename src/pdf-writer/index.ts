@@ -38,10 +38,17 @@ export class PDFWriter {
         return this.pageHeight;
     }
 
-    drawRectangle(x: number, y: number, w: number, h: number, r: number, g: number, b: number): void {
+    drawRectangle(
+        x: number, y: number, w: number, h: number,
+        r: number, g: number, b: number,
+        opacity: number = 1,
+    ): void {
+        this.ops.push("q");
+        this.applyOpacity(opacity);
         this.ops.push(`${n(r)} ${n(g)} ${n(b)} rg`);
         this.ops.push(`${n(x)} ${n(y)} ${n(w)} ${n(h)} re`);
         this.ops.push("f");
+        this.ops.push("Q");
     }
 
     drawSvgPath(
@@ -58,11 +65,7 @@ export class PDFWriter {
         this.ops.push(`${n(fillR)} ${n(fillG)} ${n(fillB)} rg`);
         this.ops.push(`${n(fillR)} ${n(fillG)} ${n(fillB)} RG`);
 
-        // Apply opacity via ExtGState if needed
-        if (fillOpacity < 1) {
-            const gsName = this.getOrCreateExtGState(fillOpacity);
-            this.ops.push(`/${gsName} gs`);
-        }
+        this.applyOpacity(fillOpacity);
 
         // Y-axis flip: CTM transforms SVG coords (Y-down) to PDF coords (Y-up)
         // [1, 0, 0, -1, originX, originY]
@@ -247,6 +250,13 @@ export class PDFWriter {
         );
 
         return this.serializer.serialize();
+    }
+
+    /** Sets opacity via ExtGState if needed. Call between "q" and "Q", or it leaks into later drawing. */
+    private applyOpacity(opacity: number): void {
+        if (opacity < 1) {
+            this.ops.push(`/${this.getOrCreateExtGState(opacity)} gs`);
+        }
     }
 
     private getOrCreateExtGState(opacity: number): string {
