@@ -24,9 +24,15 @@ const readPDF = async (options: ImageOptions) => {
 
 /** Opacity in force when the first match of `drawing` is painted. */
 const opacityAt = ({ ops, opacityOf }: Awaited<ReturnType<typeof readPDF>>, drawing: RegExp) => {
-    const before = ops.slice(0, ops.search(drawing));
-    const gs = before.slice(before.lastIndexOf("q\n")).match(/\/(GS[\d.]+) gs/);
-    return gs ? opacityOf(gs[1]) : 1;
+    // q saves the graphics state, Q restores it, gs changes the opacity
+    const saved: number[] = [];
+    let opacity = 1;
+    for (const [op, gsName] of ops.slice(0, ops.search(drawing)).matchAll(/\bq\b|\bQ\b|\/(GS[\d.]+) gs\b/g)) {
+        if (op === "q") saved.push(opacity);
+        else if (op === "Q") opacity = saved.pop() ?? 1;
+        else opacity = opacityOf(gsName);
+    }
+    return opacity;
 };
 
 test("PDF background keeps the opacity of bgColor", async (t) => {
